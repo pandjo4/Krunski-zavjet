@@ -1,42 +1,43 @@
 # Crowns of the Realm
 
-Online medieval strategy card game for 2–4 players. The project is a Node.js + Express + Socket.IO app intended for GitHub and Render.
+Online srednjovjekovna strateška kartaška igra za 2–4 igrača (Node.js + Express + Socket.IO), spremna za GitHub i Render.
 
-## Run locally
+## Pokretanje lokalno
+1. `npm install`
+2. `npm start`
+3. Otvori `http://localhost:3000` (drugi igrač: drugi preglednik / anonimni prozor).
 
-1. Install Node.js 18 or newer.
-2. Open this folder in a terminal.
-3. Run `npm install`.
-4. Run `npm start`.
-5. Open `http://localhost:3000` in your browser. Open another browser/incognito window to test another player.
+`npm test` pokreće testove logike igre (400 nasumičnih partija + provjere pojedinih karata).
 
-## Deploy to GitHub + Render
+## Deploy (GitHub + Render)
+Isto kao prije: Build `npm install`, Start `npm start`. `/health` vraća JSON status.
 
-1. Create a GitHub repository and upload the contents of this folder (not the ZIP file itself).
-2. In Render, choose **New → Web Service** and connect that GitHub repository.
-3. Runtime: **Node**.
-4. Build command: `npm install`.
-5. Start command: `npm start`.
-6. Deploy. Render supplies the `PORT` environment variable automatically.
-7. Open the Render URL. One player creates a room and shares the six-character room code. Other players join with that code.
+## Struktura
+- `server.js` – Express + Socket.IO ulaz
+- `lib/game.js` – čista logika igre (testabilna)
+- `lib/net.js` – socket događaji, reconnect, automatska igra za odspojene igrače
+- `public/` – `index.html`, `style.css`, `game.js` (klijent)
 
-The `/health` endpoint returns a small JSON health check.
+## Šta je novo u 2.0
+**Izgled i animacije:** novi vizuelni identitet, ukrašene karte (ikone, tierovi, folija na Kralju), 3D nagib karata pod mišem, dijeljenje karata, let karte u lokaciju s okretanjem i udarnim valom, uživo prikaz mjesta/nagrada na svakoj lokaciji, animirani obračun runde korak po korak (sjaj karata, plutajući +/- novčići, odlazak nagrađenih karata), animacija Dželata s tresom ekrana, banneri rundi, konfeti i pobjednički ekran, lebdeće čestice u pozadini, zvučni efekti (WebAudio, bez fajlova; dugme 🔊 za mute), emotikoni (💬), tooltip za svaku kartu, pravila + pregled svih karata (📜).
 
-## Rules implemented
+**Funkcionalnost:** reconnect (osvježavanje stranice te povratak u igru s istom rukom), link za pozivanje `?room=KOD`, automatska igra za odspojene igrače nakon 7 s, runda se nastavlja kad su svi spremni (ili nakon 60 s), "Nova partija" nakon kraja, kraći kod sobe bez zbunjujućih znakova, mobilni raspored s rukom uvijek vidljivom.
 
-- 2–4 players, three rounds, three card plays per player per round.
-- Each player starts with 3 coins, a 15-card deck and 6 cards in hand.
-- Card selection is simultaneous and hidden; placement is sequential in a shuffled turn order.
-- Five locations: Ironhold, Golden Court, Forgotten Keep, Blood Arena and Black Bazaar.
-- The three numbered locations award their position rewards to the highest-ranked cards. Rewarded cards leave the board; other cards remain.
-- Blood Arena awards +3 to a unique highest card; a tie awards +1 to every player.
-- Black Bazaar pays +1 for every card placed there and clears the location.
-- Card abilities 1–15 are included. Cards 11–14 are original abilities created for this version.
+## Ispravljeni bugovi
+- **Duelist (4)** nije radio: zamjena se poništavala sortiranjem. Sada se računa pri obračunu (zamjena s kartom iznad sebe).
+- **Shapeshifter (5)** je trajno mijenjao vrijednost u 15 i rezultat je ovisio o redoslijedu igrača. Sada je vrijednost dinamična.
+- **Executioner (1)** je mogao ukloniti vlastitu kartu; sada samo protivničke nezaštićene.
+- **Blood Arena:** preživjela karta je svake runde ponovo donosila +3 bez ijedne nove karte. Nagrada se sada dijeli samo ako je u rundi odigrana nova karta.
+- **Kraj runde** modal se nije mogao zatvoriti kod ne-domaćina (zaglavljen ekran). Zamijenjeno panelom s "Spreman" za sve igrače.
+- Osvježavanje stranice je izbacivalo igrača iz igre; igrač koji izgubi vezu je blokirao partiju. Riješeno tokenom + auto-igrom.
+- Čekaonica: odspojeni igrači su ostajali kao "duhovi" i blokirali mjesta; domaćin koji ode je ostavljao sobu bez vođe.
+- Stanje "spreman" dugmeta se moglo razići sa serverom; bonusi za Heir/Squire na kraju igre nisu bili prikazani; Alchemist pojačan na 13 je prikazivan kao Tax Collector; ruku protivnika nije bilo moguće vidjeti, ali su tokeni sada odvojeni od javnog ID-a.
+- Sobe se više ne gomilaju u memoriji (automatsko čišćenje).
 
-## Notes / design decisions
-
-- With 3 or 4 players, the premium reward on each numbered location is in a different position. With 2 players, three distinct positions are mathematically impossible, so the premium position rotates between rounds for fairness.
-- Card 4 swaps with the adjacent card after the location is sorted. The swap can therefore temporarily change the normal value order.
-- Card 5 becomes value 15 for the round when it is the only card of its colour at that location.
-- Card 10 can be boosted to 13 by paying 2 coins. The boosted card does not also trigger card 13's Tax Collector ability.
-- The game state is currently held in server memory. If the Render service restarts, active rooms are lost; persistent room recovery is not included in this first version.
+## Pravila / odluke dizajna
+- 3 runde × 3 poteza; skriveni istovremeni odabir, pa redom postavljanje. Lokacije I–III nagrađuju prvih N karata; ostale ostaju.
+- Remis u jačini: ranije postavljena karta ima prednost.
+- **Novčići ne mogu pasti ispod 0** (nova odluka; negativne nagrade ih samo spuštaju do nule).
+- Duelist se zamjenjuje s kartom neposredno iznad sebe (ako je prvi, ne radi ništa).
+- Arena remis: svi igrači +1 (kao i ranije).
+- Stanje igre je u memoriji servera; restart Rendera briše aktivne sobe (besplatni Render plan "uspava" servis nakon neaktivnosti).
