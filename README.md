@@ -41,3 +41,8 @@ Isto kao prije: Build `npm install`, Start `npm start`. `/health` vraća JSON st
 - Duelist se zamjenjuje s kartom neposredno iznad sebe (ako je prvi, ne radi ništa).
 - Arena remis: svi igrači +1 (kao i ranije).
 - Stanje igre je u memoriji servera; restart Rendera briše aktivne sobe (besplatni Render plan "uspava" servis nakon neaktivnosti).
+
+## v2.1 – nadogradnja
+- **Black Bazaar pojačan:** svaka karta sada donosi **+2** (umjesto +1), a igrač s **najviše karata** u Bazaaru (min. 2, bez remija) dobija još **+2 monopol bonus**. Vrijednosti se lako mijenjaju u `lib/game.js` (`BAZAAR_PER_CARD`, `BAZAAR_MONOPOLY`).
+- **Više animacija:** živa aurora pozadina, svaka lokacija ima vlastiti ambijent (Arena diše crveno, Forgotten Keep treperi kao svijeća, Golden Court i Bazaar sjaje, Bazaar ima lebdeće kovance), rotirajući zlatni rub na lokacijama gdje možeš postaviti kartu, karte se podižu i sjaje pri prelasku mišem, nove karte "padaju" na ploču, novčići se vrte, čestice (kovanci, iskre, krune, vatra) pri obračunu, bannner za monopol.
+- Poštuje `prefers-reduced-motion`.

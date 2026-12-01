@@ -241,3 +241,83 @@ body.shake .screen{animation:shake .5s}
 @media(max-width:860px){.board.num{grid-template-columns:1fr}.loc{min-height:0}.board.special{grid-template-columns:1fr}.hud{grid-template-columns:1fr auto}.hud-c{grid-column:1/-1;order:3}.pchip{min-width:calc(50% - 6px);flex:1}.slot .body{width:64px;height:92px}.loc-desc{display:none}}
 @media(max-width:560px){.dock{bottom:0;flex-direction:column;gap:4px;align-items:stretch;padding:8px 8px 0;border-radius:16px 16px 0 0;margin:14px -6px 0}.pickbox{display:none}.dock-top{min-height:0;gap:6px}.dock-info{min-width:0;font-size:12px}.dock-actions{width:100%}.dock-actions .btn{width:100%;padding:9px}.hand{padding:20px 6px 8px;min-height:0;gap:6px;margin-top:-6px}.hand .card{--fs:10.5px}.screen{padding:10px 10px 24px}.hand{justify-content:flex-start;gap:6px;padding-left:4px}.pick-label{display:none}.dock.has-pick .pickbox{display:flex;flex-direction:row;justify-content:center}.pick-slot{width:60px;height:90px}.pick-slot .card{--fs:8.6px}.seats{grid-template-columns:1fr}.rules{columns:1}.cardgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.title{letter-spacing:.02em}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* =====================================================================
+   v2.1 – dodatne animacije i bogatiji izgled
+   ===================================================================== */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+
+/* živa pozadina: polako pomjerajuće "aurore" */
+body:before{content:'';position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:radial-gradient(40% 35% at 20% 30%,#e2b86526,transparent 70%),radial-gradient(35% 40% at 80% 20%,#a07be022,transparent 70%),radial-gradient(40% 40% at 70% 85%,#3fb98520,transparent 70%),radial-gradient(35% 35% at 15% 85%,#e0524f1c,transparent 70%);
+  animation:aurora 26s ease-in-out infinite alternate;filter:blur(20px)}
+@keyframes aurora{0%{transform:translate(0,0) rotate(0) scale(1)}50%{transform:translate(4%,-3%) rotate(6deg) scale(1.1)}100%{transform:translate(-4%,3%) rotate(-5deg) scale(1.05)}}
+
+/* paneli i lokacije dobijaju rotirajući zlatni rub kad su aktivni */
+.loc.targetable{border-color:transparent}
+.loc.targetable:before{opacity:.12;animation:iconSway 3s ease-in-out infinite}
+.loc.targetable{background:radial-gradient(ellipse at 50% -10%,color-mix(in srgb,var(--lc) 22%,transparent),transparent 65%) padding-box,linear-gradient(170deg,var(--lg),#120f15) padding-box,conic-gradient(from var(--ang),#e2b865,#fff2c4,#a77c36,#e2b865) border-box;border:2px solid transparent;animation:locPulse 1.3s ease-in-out infinite,spinBorder 3.5s linear infinite}
+@keyframes spinBorder{to{--ang:360deg}}
+
+/* svaka lokacija ima svoj ambijent */
+.loc:before{animation:iconSway 7s ease-in-out infinite}
+@keyframes iconSway{0%,100%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(-6deg) translateY(-8px) scale(1.05)}}
+.loc[data-k=ironhold]{background-image:radial-gradient(ellipse at 50% -10%,color-mix(in srgb,var(--lc) 22%,transparent),transparent 65%),linear-gradient(170deg,var(--lg),#120f15)}
+.loc[data-k=golden]:after,.loc[data-k=bazaar]:after,.loc[data-k=arena]:after,.loc[data-k=forgotten]:after{pointer-events:none}
+.loc[data-k=golden]{--sweep:#f6dfa633}
+.loc[data-k=bazaar]{--sweep:#7dffc233}
+.loc[data-k=arena]{animation:arenaBreath 3.4s ease-in-out infinite}
+@keyframes arenaBreath{0%,100%{box-shadow:0 10px 24px #0007,inset 0 0 0 #e0524f00}50%{box-shadow:0 10px 24px #0007,inset 0 0 38px #e0524f33}}
+.loc[data-k=forgotten]{animation:candle 4.5s steps(1) infinite}
+@keyframes candle{0%,100%{filter:brightness(1)}12%{filter:brightness(1.07)}24%{filter:brightness(.97)}41%{filter:brightness(1.05)}63%{filter:brightness(.98)}80%{filter:brightness(1.06)}}
+.loc[data-k=golden] .loc-head,.loc[data-k=bazaar] .loc-head{position:relative;overflow:hidden}
+.loc[data-k=golden] .loc-head:after,.loc[data-k=bazaar] .loc-head:after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,var(--sweep),transparent);transform:skewX(-20deg);animation:headSweep 5s ease-in-out infinite}
+@keyframes headSweep{0%,55%{left:-60%}100%{left:130%}}
+
+/* Black Bazaar: sitni kovanci koji lebde */
+.loc[data-k=bazaar] .row-cards:before{content:'🪙   🪙      🪙  🪙';position:absolute;left:0;right:0;bottom:-6px;font-size:16px;letter-spacing:10px;white-space:nowrap;opacity:.22;pointer-events:none;animation:coinDrift 6s ease-in-out infinite;filter:drop-shadow(0 0 6px #7dffc2)}
+@keyframes coinDrift{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-12px) rotate(4deg)}}
+.loc[data-k=bazaar].targetable .row-cards:before{opacity:.45}
+
+/* karte: lift pri prelasku, sjajni prelaz, ulazak na ploču */
+.row-cards .card,.slot .card{transition:transform .25s var(--ease),filter .25s}
+.row-cards .card:hover,.slot .card:hover{transform:translateY(-6px) scale(1.06);filter:drop-shadow(0 10px 14px #000c);z-index:6}
+.card .face:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#fff6 50%,transparent 65%);background-size:260% 100%;background-position:130% 0;pointer-events:none;transition:background-position .7s}
+.card:hover .face:after{background-position:-30% 0}
+.card.landing{animation:landDrop .55s var(--ease)}
+@keyframes landDrop{0%{transform:translateY(-60px) scale(1.3);opacity:0}60%{transform:translateY(4px) scale(.97);opacity:1}100%{transform:none}}
+.card.boosted:after,.card.eff:after{content:'';position:absolute;inset:-6px;border-radius:14px;pointer-events:none;box-shadow:0 0 22px 4px #ff7a3c88;animation:boostPulse 1.4s ease-in-out infinite}
+@keyframes boostPulse{50%{box-shadow:0 0 34px 8px #ffb04caa}}
+
+/* ruka: lagani lepeza-efekat i lebdenje odabrane karte */
+.hand .card{transition:transform .28s var(--ease),filter .28s,margin .28s}
+.hand .card:hover{transform:translateY(-16px) rotate(-1.5deg) scale(1.08);z-index:9;filter:drop-shadow(0 14px 16px #000d)}
+.pick-slot.ready .card{animation:float 3s ease-in-out infinite}
+
+/* novčići se vrte, pločice igrača dišu */
+.coin{animation:coinSpin 3.2s linear infinite}
+@keyframes coinSpin{0%,70%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+.pchip{transition:transform .3s var(--ease),box-shadow .3s}
+.pchip:hover{transform:translateY(-2px)}
+
+/* dugmad: blagi "magnetni" odskok */
+.btn:not(:disabled){transition:transform .18s var(--ease),filter .2s,box-shadow .2s}
+.btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1)}
+.btn:active:not(:disabled){transform:translateY(1px) scale(.98)}
+
+/* naslov i kruna na početnom ekranu */
+.crown{animation:float 4s ease-in-out infinite,crownGlow 3s ease-in-out infinite}
+@keyframes crownGlow{50%{filter:drop-shadow(0 6px 14px #000a) drop-shadow(0 0 34px #ffd56acc)}}
+.panel{position:relative}
+.panel.home:before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ang),transparent 0 70%,#e2b865 85%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinBorder 6s linear infinite;pointer-events:none}
+
+/* čestice iz obračuna (kovanci, iskre, krune) */
+.burst{position:fixed;z-index:85;pointer-events:none;transform:translate(-50%,-50%);animation:burstFly 1.2s cubic-bezier(.15,.7,.3,1) var(--dl,0s) forwards;filter:drop-shadow(0 0 6px #ffe08a);opacity:0}
+@keyframes burstFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 70px)) scale(1) rotate(var(--rot))}}
+
+/* poštuj korisnike koji ne žele animacije */
+@media (prefers-reduced-motion:reduce){body:before,.loc,.loc:before,.coin,.crown,.panel.home:before,.pick-slot.ready .card,.loc[data-k=bazaar] .row-cards:before,.loc-head:after{animation:none!important}}
+
+/* prioritet: aktivna lokacija i udarni val ne smiju biti pregaženi ambijentom */
+.loc[data-k].targetable{animation:locPulse 1.3s ease-in-out infinite,spinBorder 3.5s linear infinite}
+.loc[data-k].impact{animation:impact .5s}

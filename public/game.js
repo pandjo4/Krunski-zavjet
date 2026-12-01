@@ -30,7 +30,7 @@ const LOCS = [
   { k: 'golden', n: 'II. Golden Court', sub: 'Zlatni dvor', icon: '🏛️', lc: '#e2b865', lg: '#33291a', num: 1, desc: 'Prvih N karata dobija nagradu' },
   { k: 'forgotten', n: 'III. Forgotten Keep', sub: 'Zaboravljena utvrda', icon: '🕯️', lc: '#a07be0', lg: '#2a2038', num: 2, desc: 'Prvih N karata dobija nagradu' },
   { k: 'arena', n: 'IV. Blood Arena', sub: 'Krvava arena', icon: '⚔️', lc: '#e0524f', lg: '#34191c', desc: 'Najjača +3 • remis: svi +1' },
-  { k: 'bazaar', n: 'V. Black Bazaar', sub: 'Crni bazar', icon: '🏺', lc: '#3fb985', lg: '#172a24', desc: 'Svaka karta +1, zatim nestaje' }
+  { k: 'bazaar', n: 'V. Black Bazaar', sub: 'Crni bazar', icon: '🏺', lc: '#3fb985', lg: '#172a24', desc: 'Svaka karta +2 • najviše karata: bonus +2' }
 ];
 const PH = { selecting: 'Odabir karata', placing: 'Postavljanje', roundEnd: 'Kraj runde', gameover: 'Kraj igre' };
 
@@ -236,6 +236,28 @@ function collect(id) {
 }
 function glow(id) { const el = cardEls.get(id); if (!el) return; el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 950); }
 
+
+/* ---------------------------------------------------------------- dodatni efekti (čestice) */
+function burst(x, y, items, n = 14, spread = 120) {
+  if (reduced) return;
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('span'); e.className = 'burst';
+    e.textContent = items[i % items.length];
+    const a = Math.random() * Math.PI * 2, d = spread * (.45 + Math.random() * .75);
+    e.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 40}px;--rot:${(Math.random() - .5) * 720}deg;--dl:${Math.random() * .18}s;font-size:${14 + Math.random() * 14}px`;
+    document.body.appendChild(e); setTimeout(() => e.remove(), 1400);
+  }
+}
+function burstAtLoc(locKey, items, n, spread) {
+  const el = $(`.loc[data-k="${locKey}"]`); if (!el) return;
+  const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, items, n, spread);
+}
+const BURSTS = {
+  bazaar: [['🪙', '✨', '🪙'], 18, 150], monopoly: [['👑', '🪙', '✨', '💎'], 26, 190],
+  arena: [['🔥', '⚔️', '✨'], 14, 130], arenaTie: [['⚔️', '✨'], 8, 100],
+  reward: [['✨', '🪙'], 8, 90], ability: [['⭐', '✨'], 7, 80], bonus: [['⭐', '🪙'], 9, 100]
+};
+
 /* ---------------------------------------------------------------- obračun runde */
 async function runResolution(res, afterPlace) {
   const fast = res.steps.length > 14 ? .6 : 1;
@@ -246,6 +268,8 @@ async function runResolution(res, afterPlace) {
     const loc = st.loc && $(`.loc[data-k="${st.loc}"]`);
     if (loc) { loc.classList.remove('impact'); void loc.offsetWidth; loc.classList.add('impact'); }
     (st.cardIds || []).forEach(glow);
+    if (st.loc && st.delta > 0 && BURSTS[st.kind]) burstAtLoc(st.loc, ...BURSTS[st.kind]);
+    if (st.kind === 'monopoly') { banner('Bazar monopol!', st.text); }
     if (st.playerId && st.delta) {
       shown[st.playerId] = (shown[st.playerId] || 0) + st.delta; setCoinText(st.playerId, shown[st.playerId], true);
       floatAt(chipRect(st.playerId), (st.delta > 0 ? '+' : '') + st.delta + ' ◈', st.delta > 0 ? '#8ae3b6' : '#ff9d99'); Sfx.coin(st.delta > 0);
@@ -516,7 +540,7 @@ function showRules(tab = 'rules') {
 <h4>Tok runde</h4><ul><li>Runda ima <b>3 poteza</b>. U svakom potezu svi istovremeno biraju jednu <b>skrivenu</b> kartu iz ruke (6 karata).</li><li>Zatim se redom (nasumični redoslijed) karte otkrivaju i postavljaju na jednu od 5 lokacija.</li><li>Nakon 3. poteza slijedi obračun, a ruka se dopunjava na 6 karata.</li></ul>
 <h4>I–III Ironhold, Golden Court, Forgotten Keep</h4><p>Karte se poredaju po jačini (remis: ranije postavljena prva). Prvih <b>N</b> karata (N = broj igrača) dobija nagradu za svoje mjesto i <b>napušta ploču</b>. Ostale karte ostaju za sljedeću rundu. Nagrade mogu biti i negativne!</p>
 <h4>IV Blood Arena</h4><p>Najjača karta osvaja <b>+3</b>, ostale nestaju. Remis za vrh: <b>svi igrači +1</b>. Nagrada se dijeli samo ako je u rundi odigrana nova karta u Arenu.</p>
-<h4>V Black Bazaar</h4><p>Svaka karta vlasniku donosi <b>+1</b>, zatim nestaje.</p>
+<h4>V Black Bazaar</h4><p>Svaka karta vlasniku donosi <b>+2</b>, zatim nestaje. Igrač koji ima <b>najviše karata</b> u Bazaaru (najmanje 2, bez remija) dobija još <b>+2 monopol bonus</b>.</p>
 <h4>Napomene</h4><ul><li>Novčići ne mogu pasti ispod 0.</li><li>Sposobnosti „na kraju runde“ rade na lokacijama I–III prije isplate nagrada.</li><li>Ako se igrač odspoji, odigra se automatski; može se vratiti osvježavanjem stranice.</li></ul></div>`;
   openModal(`<div class="tabs"><button data-t="rules" class="${tab === 'rules' ? 'on' : ''}">Pravila</button><button data-t="cards" class="${tab === 'cards' ? 'on' : ''}">Karte</button></div><div id="rulesBody">${tab === 'rules' ? rules : ''}</div>`, 'rules');
   if (tab === 'cards') { const g = document.createElement('div'); g.className = 'cardgrid'; for (let i = 1; i <= 15; i++) { const w = document.createElement('div'); w.appendChild(buildCard(i, {})); g.appendChild(w); } $('#rulesBody').appendChild(g); }

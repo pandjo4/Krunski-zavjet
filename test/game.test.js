@@ -7,9 +7,10 @@ function mk(n) {
 }
 // namjesti: svaki igrač ima točno određene karte u ruci
 function setHands(room, hands) { room.players.forEach((p, i) => { p.hand = hands[i].map(v => ({ id: `${p.id}-${v}`, value: v })); }); }
-function playAll(room, picks, locs, boost = {}) {
+function playAll(room, picks, locs, boost = {}, order = null) {
   room.players.forEach((p, i) => assert.strictEqual(G.pick(room, p, `${p.id}-${picks[i]}`), null));
   assert.strictEqual(room.phase, 'placing');
+  if (order) room.turnOrder = order.map(i => room.players[i].id); // fiksni redoslijed postavljanja (inače je nasumičan)
   for (const id of room.turnOrder.slice()) {
     const p = G.byId(room, id); const i = room.players.indexOf(p);
     assert.strictEqual(G.place(room, p, locs[i], !!boost[i]), null, 'place failed');
@@ -47,8 +48,8 @@ console.log('✔ 400 nasumičnih partija (2–4 igrača) prolaze');
 {
   const room = mk(2); setHands(room, [[1, 2, 3, 4, 5, 6], [6, 2, 3, 4, 5, 7]]);
   // prvi krug: P2 postavlja 6 (štićen) – Executioner ga ne smije ukloniti
-  playAll(room, [3, 6], ['golden', 'arena']);
-  playAll(room, [1, 7], ['arena', 'arena']);
+  playAll(room, [3, 6], ['golden', 'arena'], {}, [1, 0]);
+  playAll(room, [1, 7], ['arena', 'arena'], {}, [1, 0]); // P2 postavlja 7 prije Dželata
   const arena = room.board.arena.map(c => c.base).sort((a, b) => a - b);
   assert(arena.includes(6), 'Iron Guardian ostaje'); assert(!arena.includes(7), 'Najjača nezaštićena (7) uklonjena');
   console.log('✔ Executioner poštuje Iron Guardiana');
@@ -86,8 +87,20 @@ console.log('✔ 400 nasumičnih partija (2–4 igrača) prolaze');
   setHands(room, [[2, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]);
   playAll(room, [2, 2], ['bazaar', 'bazaar']); playAll(room, [3, 3], ['bazaar', 'bazaar']); playAll(room, [4, 4], ['bazaar', 'bazaar']);
   const bazaarOnly = room.players.map(p => p.coins - coinsAfter1[room.players.indexOf(p)]);
-  assert.deepStrictEqual(bazaarOnly, [3, 3], 'samo bazar plaća (3 karte po igraču), ne i stara arena karta');
+  assert.deepStrictEqual(bazaarOnly, [6, 6], 'samo bazar plaća (3 karte po igraču x2), ne i stara arena karta');
   console.log('✔ Stara karta u Areni više ne donosi bodove svaku rundu');
+}
+// --- 6b) Black Bazaar: +2 po karti i bonus za monopol
+{
+  const room = mk(2); setHands(room, [[2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13]]);
+  const before = room.players.map(p => p.coins);
+  playAll(room, [2, 8], ['bazaar', 'bazaar']); playAll(room, [3, 9], ['bazaar', 'golden']); playAll(room, [4, 10], ['bazaar', 'forgotten']);
+  assert.strictEqual(room.phase, 'roundEnd');
+  const gained = room.players[0].coins - before[0];
+  assert(room.resolution.steps.some(s => s.kind === 'monopoly' && s.playerId === room.players[0].id), 'monopol bonus je dodijeljen');
+  assert(gained >= 8, 'tri karte u Bazaaru = 6 + 2 monopol (prije ostalih efekata): ' + gained);
+  assert.strictEqual(room.board.bazaar.length, 0);
+  console.log('✔ Black Bazaar: +2 po karti, monopol bonus');
 }
 // --- 7) Sakriveni podaci: protivnička ruka nije u pogledu
 {
